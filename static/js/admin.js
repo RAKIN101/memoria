@@ -18,6 +18,36 @@ document.querySelectorAll(".delete-memory").forEach(button => button.onclick = a
   if (response.ok) window.location.reload();
 });
 
+const trackForm = document.getElementById("track-form");
+if (trackForm) {
+  trackForm.onsubmit = async event => {
+    event.preventDefault();
+    const status = document.getElementById("track-status");
+    status.textContent = "Uploading…";
+    const response = await fetch("/api/music/tracks", {
+      method: "POST",
+      headers: { "X-CSRF-Token": window.MEMORIA_CSRF },
+      body: new FormData(trackForm)
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      status.textContent = data.error || "Could not upload track";
+      return;
+    }
+    status.textContent = "Track uploaded.";
+    window.location.reload();
+  };
+}
+
+document.querySelectorAll(".delete-track").forEach(button => button.onclick = async () => {
+  if (!confirm("Delete this track permanently?")) return;
+  const response = await fetch(`/api/music/${button.dataset.id}`, {
+    method: "DELETE",
+    headers: { "X-CSRF-Token": window.MEMORIA_CSRF }
+  });
+  if (response.ok) window.location.reload();
+});
+
 document.getElementById("memory-search").oninput = event => {
   const term = event.target.value.toLowerCase();
   document.querySelectorAll(".memory-row").forEach(row => row.hidden = !row.dataset.title.toLowerCase().includes(term));

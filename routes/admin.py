@@ -9,4 +9,5 @@ def admin():
         return redirect(url_for("auth.login"))
     with db_connection() as conn:
         memories = conn.execute("SELECT * FROM memories ORDER BY id DESC").fetchall()
-    return render_template("admin.html", memories=[dict(row) for row in memories])
+        tracks = conn.execute("SELECT id, title, artist, filename FROM tracks ORDER BY id DESC").fetchall()
+    return render_template("admin.html", memories=[dict(row) for row in memories], tracks=[dict(row) for row in tracks])

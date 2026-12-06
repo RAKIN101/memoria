@@ -6,6 +6,8 @@ instance/*.db
 .env
 uploads/originals/*
 uploads/thumbnails/*
+uploads/music/*
+!uploads/music/.gitkeep
 backups/*
 
 .DS_Store

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/gallery.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/gallery.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/music.css') }}">{% endblock %}
 {% block body %}
 <div id="loading" class="loading"><div><span>MEMORIA</span><i></i></div></div>
 <div id="gallery-fallback" hidden></div>
@@ -9,6 +9,12 @@
   <nav><button id="archive-button">Archive</button><button id="filter-button">Filter</button><a href="/admin">Admin access</a></nav>
 </header>
 <div class="memory-label" id="memory-label"></div>
+<div class="music-player" id="music-player" hidden>
+  <button class="music-toggle" id="music-toggle" aria-label="Play music" aria-pressed="false">▶</button>
+  <div class="music-info"><strong id="music-title">Loading music</strong><span id="music-artist">MEMORIA selection</span></div>
+  <button class="music-next" id="music-next" aria-label="Next track">→</button>
+  <div class="music-progress"><i id="music-progress"></i></div>
+</div>
 <div class="bottom-left"><span>Drag to explore.</span><small id="memory-count">Loading memories</small></div>
 <div class="gallery-controls" aria-label="Gallery controls">
   <button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="reset-view" aria-label="Reset view">Reset</button><button id="fullscreen" aria-label="Fullscreen">↗</button>
@@ -28,4 +34,5 @@
 </div>
 <script>window.MEMORIA_CSRF={{ csrf_token|tojson }};</script>
 <script type="module" src="{{ url_for('static', filename='js/gallery.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/music.js') }}"></script>
 {% endblock %}
