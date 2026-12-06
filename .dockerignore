@@ -1,0 +1,9 @@
+.git
+.venv
+__pycache__
+*.pyc
+.env
+instance/*.db
+uploads/originals/*
+uploads/thumbnails/*
+backups/*

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+instance/*.db
+.env
+uploads/originals/*
+uploads/thumbnails/*
+backups/*
+
+.DS_Store
+**/.DS_Store
