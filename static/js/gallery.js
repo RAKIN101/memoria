@@ -110,7 +110,27 @@ function bindControls() {
     last = { x: event.clientX, y: event.clientY, time: now }; 
   });
   canvas.addEventListener("pointerup", event => { dragging = false; document.body.classList.remove("dragging"); if (!moved) selectAtPointer(event); });
-  canvas.addEventListener("wheel", event => { event.preventEvent?.(); event.preventDefault(); target.z = Math.max(430, Math.min(1100, target.z + event.deltaY * .55)); }, { passive: false });
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+
+    if (event.ctrlKey || event.metaKey) {
+      target.z = Math.max(430, Math.min(1100, target.z + event.deltaY * 0.55));
+      return;
+    }
+
+    const deltaX = Number.isFinite(event.deltaX) ? event.deltaX : 0;
+    const deltaY = Number.isFinite(event.deltaY) ? event.deltaY : 0;
+    const horizontal = Math.abs(deltaX) >= Math.abs(deltaY) || event.shiftKey;
+
+    if (horizontal) {
+      const scrollAmount = deltaX || deltaY;
+      target.x -= scrollAmount * 0.75;
+      cameraVelocity.x = THREE.MathUtils.clamp(-scrollAmount * 0.035, -18, 18);
+    } else {
+      target.y -= deltaY * 0.75;
+      cameraVelocity.y = THREE.MathUtils.clamp(deltaY * 0.035, -18, 18);
+    }
+  }, { passive: false });
   canvas.addEventListener("touchmove", event => { if (event.touches.length === 2) { const a = event.touches[0], b = event.touches[1]; const distance = Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); if (pinchDistance) target.z -= (distance-pinchDistance)*1.5; pinchDistance=distance; } }, { passive: false });
   canvas.addEventListener("touchend", () => pinchDistance = 0);
   document.getElementById("zoom-in").onclick = () => target.z = Math.max(430, target.z - 110);

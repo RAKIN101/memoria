@@ -4,7 +4,7 @@ export function seededRandom(seed) {
 }
 
 export function createLayout(count) {
-  const columns = 6;
+  const columns = 8;
   return Array.from({ length: count }, (_, index) => {
     const seed = index * 17 + 31;
     const col = index % columns;
