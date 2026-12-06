@@ -1,0 +1,27 @@
+@media (max-width: 700px) {
+  html, body { height: 100dvh; overscroll-behavior: none; }
+  #gallery-canvas { touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .topbar { left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); }
+  .topbar nav { gap: 12px; align-items: center; }
+  .topbar nav button, .topbar nav a { display: inline-block; min-height: 44px; padding: 14px 2px 8px; font-size: .62rem; }
+  .wordmark strong { font-size: 1.05rem; }
+  .bottom-left { left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); }
+  .gallery-controls { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); gap: 4px; }
+  .gallery-controls button { width: 44px; height: 44px; }
+  .gallery-controls button:nth-last-child(2) { width: 52px; }
+  .filter-panel, .archive-panel { width: 100%; max-width: none; padding: 82px 22px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; }
+  .panel-close { top: max(18px, env(safe-area-inset-top)); right: 18px; width: 44px; height: 44px; }
+  .memory-label { display: none; }
+  .detail-overlay { grid-template-columns: 1fr; align-content: start; gap: 16px; overflow-y: auto; padding: calc(64px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom)); }
+  .detail-close { top: max(10px, env(safe-area-inset-top)); right: 10px; width: 44px; height: 44px; }
+  .detail-image-wrap { height: min(48dvh, 420px); }
+  .detail-image-wrap img { max-height: 48dvh; }
+  .detail-copy h1 { font-size: clamp(2.4rem, 12vw, 4rem); }
+}
+
+@media (max-width: 420px) {
+  .topbar nav { gap: 8px; }
+  .topbar nav button, .topbar nav a { letter-spacing: .08em; }
+  .bottom-left { max-width: 150px; }
+  .gallery-controls button:last-child { display: none; }
+}

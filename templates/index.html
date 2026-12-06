@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/gallery.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/gallery.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}">{% endblock %}
 {% block body %}
 <div id="loading" class="loading"><div><span>MEMORIA</span><i></i></div></div>
 <div id="gallery-fallback" hidden></div>

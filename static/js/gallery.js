@@ -18,6 +18,7 @@ let hovered = null;
 let detailOpen = false;
 let pinchDistance = 0;
 let activeParams = {};
+let previousFrameTime = performance.now();
 
 function placeholderTexture(index) {
   const c = document.createElement("canvas"); c.width = 800; c.height = 600;
@@ -98,21 +99,75 @@ function fallback() {
 function escapeHtml(value) { const div = document.createElement("div"); div.textContent = value || ""; return div.innerHTML; }
 
 function bindControls() {
-  canvas.addEventListener("pointerdown", event => { dragging = true; moved = false; canvas.setPointerCapture(event.pointerId); last = { x: event.clientX, y: event.clientY, time: performance.now() }; document.body.classList.add("dragging"); });
-  canvas.addEventListener("pointermove", event => {
-    pointer.x = (event.clientX / innerWidth) * 2 - 1; pointer.y = -(event.clientY / innerHeight) * 2 + 1;
-    if (!dragging) return;
-    const dx = event.clientX - last.x, dy = event.clientY - last.y;
-    if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-    const now = performance.now(), dt = Math.max(16, now - last.time);
-    target.x -= dx * 1.15; target.y += dy * 1.15;
-    cameraVelocity.x = -dx / dt * 16; cameraVelocity.y = dy / dt * 16;
-    last = { x: event.clientX, y: event.clientY, time: now }; 
+  const isTouch = matchMedia("(pointer: coarse)").matches;
+  const dragSensitivity = isTouch ? 0.78 : 1.15;
+  const activePointers = new Map();
+
+  canvas.addEventListener("pointerdown", event => {
+    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    dragging = true;
+    moved = false;
+    canvas.setPointerCapture(event.pointerId);
+    last = { x: event.clientX, y: event.clientY, time: performance.now() };
+    pinchDistance = activePointers.size === 2 ? pointerDistance() : 0;
+    document.body.classList.add("dragging");
   });
-  canvas.addEventListener("pointerup", event => { dragging = false; document.body.classList.remove("dragging"); if (!moved) selectAtPointer(event); });
-  canvas.addEventListener("wheel", event => { event.preventEvent?.(); event.preventDefault(); target.z = Math.max(430, Math.min(1100, target.z + event.deltaY * .55)); }, { passive: false });
-  canvas.addEventListener("touchmove", event => { if (event.touches.length === 2) { const a = event.touches[0], b = event.touches[1]; const distance = Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); if (pinchDistance) target.z -= (distance-pinchDistance)*1.5; pinchDistance=distance; } }, { passive: false });
-  canvas.addEventListener("touchend", () => pinchDistance = 0);
+
+  canvas.addEventListener("pointermove", event => {
+    pointer.x = (event.clientX / innerWidth) * 2 - 1;
+    pointer.y = -(event.clientY / innerHeight) * 2 + 1;
+    if (!dragging) return;
+
+    if (activePointers.has(event.pointerId)) activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (activePointers.size === 2) {
+      const distance = pointerDistance();
+      if (pinchDistance) target.z -= (distance - pinchDistance) * (isTouch ? 1.1 : 0.8);
+      pinchDistance = distance;
+      moved = true;
+      return;
+    }
+
+    const dx = event.clientX - last.x;
+    const dy = event.clientY - last.y;
+    if (Math.abs(dx) + Math.abs(dy) > (isTouch ? 2 : 3)) moved = true;
+    const now = performance.now();
+    const dt = Math.max(8, now - last.time);
+    const stepX = dx * dragSensitivity;
+    const stepY = dy * dragSensitivity;
+    target.x -= stepX;
+    target.y += stepY;
+    cameraVelocity.x = THREE.MathUtils.lerp(cameraVelocity.x, -stepX / dt * 16.67, 0.55);
+    cameraVelocity.y = THREE.MathUtils.lerp(cameraVelocity.y, stepY / dt * 16.67, 0.55);
+    last = { x: event.clientX, y: event.clientY, time: now };
+  });
+
+  function finishPointer(event) {
+    activePointers.delete(event.pointerId);
+    if (activePointers.size === 0) {
+      dragging = false;
+      pinchDistance = 0;
+      document.body.classList.remove("dragging");
+      if (!moved) selectAtPointer(event);
+    } else {
+      const remaining = [...activePointers.values()][0];
+      last = { x: remaining.x, y: remaining.y, time: performance.now() };
+    }
+  }
+
+  function pointerDistance() {
+    const points = [...activePointers.values()];
+    if (points.length < 2) return 0;
+    return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+  }
+
+  canvas.addEventListener("pointerup", finishPointer);
+  canvas.addEventListener("pointercancel", finishPointer);
+  canvas.addEventListener("lostpointercapture", event => activePointers.delete(event.pointerId));
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+    target.z = Math.max(430, Math.min(1100, target.z + event.deltaY * (isTouch ? 0.35 : 0.55)));
+  }, { passive: false });
   document.getElementById("zoom-in").onclick = () => target.z = Math.max(430, target.z - 110);
   document.getElementById("zoom-out").onclick = () => target.z = Math.min(1100, target.z + 110);
   document.getElementById("reset-view").onclick = () => { target.x = 0; target.y = 0; target.z = 800; };
@@ -147,14 +202,29 @@ function renderArchive() {
   memories.forEach(memory => { const article = document.createElement("article"); article.innerHTML = `<span>${escapeHtml(memory.memory_date || "Undated")}</span><strong>${escapeHtml(memory.title)}</strong>`; list.append(article); });
 }
 
-function resize() { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.8)); }
+function resize() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  const isTouch = matchMedia("(pointer: coarse)").matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.35 : 1.8));
+  renderer.setSize(innerWidth, innerHeight, false);
+}
 
 function animate(time) {
   requestAnimationFrame(animate);
-  if (detailOpen) { target.x += 0; } else {
-    if (!dragging) { target.x += cameraVelocity.x; target.y += cameraVelocity.y; cameraVelocity.x *= .88; cameraVelocity.y *= .88; }
+  const deltaSeconds = Math.min((time - previousFrameTime) / 1000, 0.05);
+  previousFrameTime = time;
+  const isTouch = matchMedia("(pointer: coarse)").matches;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (!detailOpen && !dragging && !reducedMotion) {
+    target.x += cameraVelocity.x * deltaSeconds;
+    target.y += cameraVelocity.y * deltaSeconds;
+    const velocityDecay = Math.pow(isTouch ? 0.82 : 0.88, deltaSeconds * 60);
+    cameraVelocity.x *= velocityDecay;
+    cameraVelocity.y *= velocityDecay;
   }
-  const damping = 1 - Math.pow(.001, 1/60);
+  const damping = 1 - Math.pow(reducedMotion ? 0.0005 : (isTouch ? 0.006 : 0.001), deltaSeconds);
   camera.position.x += (target.x-camera.position.x)*damping;
   camera.position.y += (target.y-camera.position.y)*damping;
   camera.position.z += (target.z-camera.position.z)*damping;
